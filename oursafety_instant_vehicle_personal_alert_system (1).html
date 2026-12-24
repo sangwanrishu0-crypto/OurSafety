@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OurSafety — Instant Vehicle & Personal Alert System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0b1120 45%, #020617 100%);
+      min-height: 100vh;
+    }
+    .mirror-surface {
+      background: linear-gradient(135deg, rgba(148,163,184,0.22) 0%, rgba(30,41,59,0.82) 38%, rgba(15,23,42,0.94) 68%, rgba(100,116,139,0.28) 100%);
+      box-shadow:
+        inset 0 2px 10px rgba(255,255,255,0.16),
+        inset 0 -8px 24px rgba(0,0,0,0.45),
+        0 18px 40px -15px rgba(0,0,0,0.65);
+    }
+    .mirror-surface:active {
+      transform: scale(0.985);
+    }
+    .mirror-sheen {
+      background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.14) 38%, transparent 52%);
+    }
+    @keyframes rippleEffect {
+      0% { transform: scale(0.2); opacity: 0.7; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+    .tap-ripple {
+      animation: rippleEffect 0.55s ease-out forwards;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .alert-pulse {
+      animation: pulseRing 1.5s infinite;
+    }
+    @keyframes shakeHard {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px) rotate(-1deg); }
+      30% { transform: translateX(8px) rotate(1deg); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(6px); }
+      75% { transform: translateX(-3px); }
+    }
+    .impact-shake {
+      animation: shakeHard 0.45s ease-in-out;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-rose-500/30 selection:text-rose-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+    <!-- Header -->
+    <header class="glass-card rounded-2xl px-4 sm:px-6 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-900/40 shrink-0">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">OurSafety</h1>
+            <span id="systemStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Armed · Instant
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Driver: <span class="text-slate-200 font-medium">test1</span>
+            <span class="mx-1.5 text-slate-600">•</span>
+            Vehicle: <span class="text-slate-200 font-medium">123XYZ</span>
+            <span class="hidden sm:inline text-slate-500"> (kept private, omitted from alert emails)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 text-slate-300 transition" title="Toggle tap & alert sounds">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5" id="soundIcon"></i>
+          <span class="hidden sm:inline" id="soundLabel">Sound On</span>
+        </button>
+
+        <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800" aria-label="Main navigation">
+          <button type="button" data-tab="console" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-slate-700 text-white shadow-sm">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            <span>Console</span>
+          </button>
+          <button type="button" data-tab="history" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            <span>Log</span>
+            <span id="logCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-slate-800 text-slate-300">0</span>
+          </button>
+          <button type="button" data-tab="settings" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Status Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+      <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Alert Recipients</p>
+            <p class="text-sm font-semibold text-white truncate"><span id="headerRecipientCount">3</span> emails active</p>
+          </div>
+        </div>
+        <button type="button" id="quickManageEmailsBtn" class="text-xs font-medium text-sky-400 hover:text-sky-300 whitespace-nowrap">Manage</button>
+      </div>
+
+      <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">GPS Source</p>
+            <p id="headerLocationText" class="text-sm font-semibold text-white truncate">Simulated · 28.6139, 77.2090</p>
+          </div>
+        </div>
+        <button type="button" id="quickGpsBtn" class="text-xs font-medium text-emerald-400 hover:text-emerald-300 whitespace-nowrap">Use GPS</button>
+      </div>
+
+      <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Dispatch Mode</p>
+            <p id="headerDispatchMode" class="text-sm font-semibold text-white truncate">Simulation · Instant (0s)</p>
+          </div>
+        </div>
+        <button type="button" id="quickModeBtn" class="text-xs font-medium text-amber-400 hover:text-amber-300 whitespace-nowrap">Setup</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: CONSOLE -->
+    <main id="tab-console" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Card 1: 7-Tap Mirror SOS -->
+        <section class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-300 mb-1">
+                  <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+                  Covert Manual Trigger
+                </span>
+                <h2 class="text-lg font-bold text-white">7-Tap Car Mirror SOS</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Tap continuously 7 times within <strong class="text-slate-200">5 seconds</strong> to fire an instant alert during road theft or threats.</p>
+              </div>
+              <span id="mirrorTimerPill" class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                5.0s
+              </span>
+            </div>
+
+            <!-- Interactive Mirror Pad -->
+            <button id="mirrorTapPad" type="button" aria-label="Tap car mirror 7 times within 5 seconds for SOS" class="mirror-surface relative overflow-hidden w-full h-56 sm:h-60 rounded-[2.2rem] rounded-tl-xl border-2 border-slate-500/40 hover:border-rose-400/60 transition-all duration-150 flex flex-col items-center justify-center select-none cursor-pointer group focus:outline-none focus:ring-2 focus:ring-rose-500/60">
+              <div class="mirror-sheen absolute inset-0 pointer-events-none"></div>
+              <div id="mirrorRippleLayer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-[2.2rem] rounded-tl-xl"></div>
+
+              <div class="relative z-10 text-center pointer-events-none px-4">
+                <div class="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-white drop-shadow">
+                  <span id="tapCountDisplay">0</span><span class="text-slate-400 text-3xl sm:text-4xl font-semibold"> / 7</span>
+                </div>
+                <p id="mirrorStatusPrompt" class="text-sm font-medium text-slate-200 mt-2">
+                  Tap Mirror Surface to Trigger SOS
+                </p>
+                <p id="mirrorSubPrompt" class="text-[11px] text-slate-400 mt-1">
+                  Window resets automatically if 5s expires
+                </p>
+              </div>
+
+              <!-- 7-dot indicator -->
+              <div id="tapDotsContainer" class="relative z-10 flex items-center gap-2 mt-5 pointer-events-none">
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+                <span class="tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150"></span>
+              </div>
+            </button>
+
+            <!-- 5s Window Progress Bar -->
+            <div class="mt-3">
+              <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div id="mirrorProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 w-0 transition-all duration-75"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+              Delay: <strong class="text-slate-200">Instant (0s)</strong>
+            </span>
+            <button id="resetMirrorBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-800 transition">
+              Reset Taps
+            </button>
+          </div>
+        </section>
+
+        <!-- Card 2: Car Accident Simulator -->
+        <section id="accidentCard" class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-300 mb-1">
+                  <i data-lucide="car-front" class="w-3.5 h-3.5"></i>
+                  Automatic Impact Sensor
+                </span>
+                <h2 class="text-lg font-bold text-white">Car Accident Simulation</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Simulates vehicle crash telemetry crossing the high-G threshold to trigger an instant email alert.</p>
+              </div>
+              <span id="gForceBadge" class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                0.1 G
+              </span>
+            </div>
+
+            <!-- Telemetry Visual -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 mb-4">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                <span>Simulated Impact Force</span>
+                <span>Alert Threshold: <strong class="text-amber-300">6.0 G</strong></span>
+              </div>
+              <div class="relative h-4 bg-slate-800 rounded-full overflow-hidden mb-3">
+                <div class="absolute top-0 bottom-0 left-[50%] w-0.5 bg-amber-400/90 z-10" title="6.0 G Threshold"></div>
+                <div id="gForceBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-all duration-300" style="width: 4%"></div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-950/60 rounded-xl py-2 px-2 border border-slate-800/80">
+                  <p class="text-[10px] uppercase tracking-wider text-slate-500">Speed Drop</p>
+                  <p id="simSpeedDrop" class="text-sm font-bold font-mono text-slate-200 mt-0.5">0 km/h</p>
+                </div>
+                <div class="bg-slate-950/60 rounded-xl py-2 px-2 border border-slate-800/80">
+                  <p class="text-[10px] uppercase tracking-wider text-slate-500">Peak Force</p>
+                  <p id="simPeakForce" class="text-sm font-bold font-mono text-slate-200 mt-0.5">0.1 G</p>
+                </div>
+                <div class="bg-slate-950/60 rounded-xl py-2 px-2 border border-slate-800/80">
+                  <p class="text-[10px] uppercase tracking-wider text-slate-500">Sensor State</p>
+                  <p id="simSensorState" class="text-sm font-bold text-emerald-400 mt-0.5">Normal</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2.5">
+              <button id="simulateCrashBtn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-bold text-sm shadow-lg shadow-rose-900/40 transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                Simulate Car Accident (Instant Alert)
+              </button>
+
+              <button id="simulateBumpBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/80 text-slate-200 font-medium text-xs transition flex items-center justify-center gap-2">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-amber-400"></i>
+                Test Minor Bump / Pothole (2.4 G — No Alert)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-800/80">
+            <span class="text-[11px] text-slate-400 flex items-center gap-1">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+              Sends instantly to <strong id="crashRecipientCount" class="text-slate-200">3</strong> saved emails
+            </span>
+            <span id="lastSimFeedback" class="text-[11px] text-slate-500">Ready</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Live Email Payload Preview -->
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4 text-sky-400"></i>
+            <h3 class="text-sm font-bold text-white">Live Outgoing Email Preview</h3>
+          </div>
+          <span class="text-[11px] text-slate-400">Includes Incident Type · Date & Time · Google Maps GPS Link (No vehicle number)</span>
+        </div>
+
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-4 text-xs font-mono space-y-1.5 text-slate-300">
+          <div class="flex flex-wrap gap-x-2">
+            <span class="text-slate-500 w-16 shrink-0">To:</span>
+            <span id="previewTo" class="text-sky-300 break-all"></span>
+          </div>
+          <div class="flex flex-wrap gap-x-2">
+            <span class="text-slate-500 w-16 shrink-0">Subject:</span>
+            <span id="previewSubject" class="text-white font-semibold"></span>
+          </div>
+          <hr class="border-slate-800/90 my-2" />
+          <pre id="previewBody" class="whitespace-pre-wrap font-mono text-slate-200 leading-relaxed"></pre>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: ALERT LOG -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Dispatched Alert Log</h2>
+            <p class="text-xs text-slate-400">Every simulated or live emergency alert triggered in OurSafety.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
+              <button type="button" data-filter="all" class="log-filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-700 text-white">All</button>
+              <button type="button" data-filter="accident" class="log-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white">Car Accident</button>
+              <button type="button" data-filter="sos" class="log-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white">7-Tap SOS</button>
+            </div>
+            <button id="clearLogBtn" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg border border-rose-500/30 hover:bg-rose-500/10 transition">
+              Clear Log
+            </button>
+          </div>
+        </div>
+
+        <div id="alertLogContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Recipient Email Manager -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-lg font-bold text-white">Emergency Email List</h2>
+            <span id="settingsEmailCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">3 active</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-4">Add or remove email addresses manually. All addresses receive alerts instantly.</p>
+
+          <form id="addEmailForm" class="flex gap-2 mb-4" novalidate>
+            <input
+              id="newEmailInput"
+              type="email"
+              placeholder="name@example.com"
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+              required
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition flex items-center gap-1.5 shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Add
+            </button>
+          </form>
+          <p id="emailFormError" class="text-xs text-rose-400 -mt-2.5 mb-3 hidden"></p>
+
+          <ul id="emailListUl" class="space-y-2 max-h-72 overflow-y-auto pr-1"></ul>
+        </div>
+
+        <!-- Alert Content & Safe Email Service Setup -->
+        <div class="space-y-5">
+          <!-- Subject & GPS Settings -->
+          <div class="glass-card rounded-2xl p-5 sm:p-6">
+            <h2 class="text-lg font-bold text-white mb-1">Alert Details & GPS</h2>
+            <p class="text-xs text-slate-400 mb-4">Customize your subject line and test location source.</p>
+
+            <label class="block mb-4">
+              <span class="text-xs font-medium text-slate-300 block mb-1.5">Email Subject Line Template</span>
+              <input
+                id="subjectTemplateInput"
+                type="text"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
+              />
+              <span class="text-[11px] text-slate-500 mt-1 block">Use <code>{incident}</code> to insert Car Accident or 7-Tap Mirror SOS automatically.</span>
+            </label>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-200">GPS Coordinates</span>
+                <button id="fetchRealGpsBtn" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                  Detect My GPS
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label>
+                  <span class="text-[11px] text-slate-400 block mb-1">Latitude</span>
+                  <input id="latInput" type="number" step="0.0001" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white" />
+                </label>
+                <label>
+                  <span class="text-[11px] text-slate-400 block mb-1">Longitude</span>
+                  <input id="lngInput" type="number" step="0.0001" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white" />
+                </label>
+              </div>
+              <p id="gpsStatusMsg" class="text-[11px] text-slate-400">Using simulated test coordinates until real GPS is enabled.</p>
+            </div>
+          </div>
+
+          <!-- Zero-Password Email Delivery -->
+          <div class="glass-card rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center gap-2 mb-1">
+              <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i>
+              <h2 class="text-base font-bold text-white">Email Delivery (No Gmail Password)</h2>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">Never enter your Gmail password here. Choose how OurSafety dispatches alerts:</p>
+
+            <div class="space-y-2 mb-3">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-slate-500 transition">
+                <input type="radio" name="deliveryMode" value="simulate" class="mt-0.5 accent-emerald-500" />
+                <div>
+                  <p class="text-xs font-semibold text-white">Instant Simulation Mode (Default)</p>
+                  <p class="text-[11px] text-slate-400">Tests triggers, GPS links, and delivery logs instantly with zero API setup.</p>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 cursor-pointer hover:border-slate-500 transition">
+                <input type="radio" name="deliveryMode" value="emailjs" class="mt-0.5 accent-sky-500" />
+                <div>
+                  <p class="text-xs font-semibold text-white">EmailJS Public API (Free Browser Email)</p>
+                  <p class="text-[11px] text-slate-400">Sends real emails directly from the browser using your EmailJS Service ID, Template ID & Public Key.</p>
+                </div>
+              </label>
+            </div>
+
+            <div id="emailJsConfigBox" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+              <input id="ejsServiceId" type="text" placeholder="EmailJS Service ID (e.g., service_xxxxxx)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500" />
+              <input id="ejsTemplateId" type="text" placeholder="EmailJS Template ID (e.g., template_xxxxxx)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500" />
+              <input id="ejsPublicKey" type="text" placeholder="EmailJS Public Key" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500" />
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                Set <strong>To Email</strong> in your EmailJS template to <code>{{to_email}}</code> (otherwise EmailJS sends to your own Gmail). OurSafety sends <strong>1 single email</strong> with all recipients listed. Variables: <code>to_email</code>, <code>subject</code>, <code>incident_type</code>, <code>timestamp</code>, <code>maps_link</code>, <code>message</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Alert Dispatched Modal -->
+  <div id="dispatchModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-card border border-rose-500/40 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl shadow-rose-950/50">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center alert-pulse shrink-0">
+            <i data-lucide="siren" class="w-5 h-5 text-rose-400"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-400">Emergency Alert Dispatched</p>
+            <h3 id="modalIncidentTitle" class="text-lg font-extrabold text-white">7-Tap Mirror SOS</h3>
+          </div>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2 mb-4">
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Time Sent</span>
+          <span id="modalTime" class="text-slate-100 font-mono"></span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Location</span>
+          <a id="modalMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 underline font-mono truncate">Open Google Maps</a>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Delivery Status</span>
+          <span id="modalStatusText" class="text-emerald-400 font-semibold"></span>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-2">Recipients</p>
+        <ul id="modalRecipientList" class="space-y-1.5 max-h-36 overflow-y-auto"></ul>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <a id="modalMailtoBtn" href="#" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold text-center transition flex items-center justify-center gap-1.5">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          Open in Mail App
+        </a>
+        <button id="modalCopyBtn" type="button" class="flex-1 min-w-[130px] py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          Copy Message
+        </button>
+        <button id="modalDismissBtn" type="button" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'oursafety_state_v1';
+      const DEFAULT_EMAILS = [
+        't8854577@gmail.com',
+        'gds63824@gmail.com',
+        'sangwanrishu0@gmail.com'
+      ];
+      const MAX_TAPS = 7;
+      const TAP_WINDOW_MS = 5000;
+
+      const defaultState = {
+        emails: [...DEFAULT_EMAILS],
+        subjectTemplate: 'URGENT: OurSafety Alert — {incident}',
+        lat: 28.6139,
+        lng: 77.2090,
+        gpsSource: 'Simulated',
+        deliveryMode: 'simulate',
+        soundEnabled: true,
+        ejs: {
+          serviceId: '',
+          templateId: '',
+          publicKey: ''
+        },
+        logs: []
+      };
+
+      let state = loadState();
+      let activeTab = 'console';
+      let logFilter = 'all';
+      let tapCount = 0;
+      let tapWindowStart = null;
+      let tapTimerInterval = null;
+      let audioCtx = null;
+      let lastDispatchedBody = '';
+      let pendingClearConfirm = false;
+      let isDispatching = false;
+      let lastDispatchAt = 0;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            emails: Array.isArray(parsed.emails) ? parsed.emails : [...DEFAULT_EMAILS],
+            ejs: { ...defaultState.ejs, ...(parsed.ejs || {}) },
+            logs: Array.isArray(parsed.logs) ? parsed.logs : []
+          };
+        } catch (err) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Safe fallback in restricted preview storage
+        }
+      }
+
+      function playTone(freq, duration = 0.08, type = 'sine') {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (err) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      function playAlarmSound() {
+        playTone(880, 0.14, 'triangle');
+        setTimeout(() => playTone(660, 0.14, 'triangle'), 150);
+        setTimeout(() => playTone(980, 0.25, 'triangle'), 300);
+      }
+
+      function showToast(message, variant = 'info') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+          error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+          warning: 'bg-amber-950/95 border-amber-500/40 text-amber-200',
+          info: 'bg-slate-900/95 border-slate-600/50 text-slate-100'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto border rounded-xl px-3.5 py-2.5 text-xs font-medium shadow-xl transition-all duration-200 ${colors[variant] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3000);
+      }
+
+      function formatTimestamp(dateObj = new Date()) {
+        return dateObj.toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+      }
+
+      function getMapsLink(lat = state.lat, lng = state.lng) {
+        const safeLat = Number.isFinite(Number(lat)) ? Number(lat).toFixed(5) : '28.61390';
+        const safeLng = Number.isFinite(Number(lng)) ? Number(lng).toFixed(5) : '77.20900';
+        return `https://www.google.com/maps?q=${safeLat},${safeLng}`;
+      }
+
+      function buildEmailPayload(incidentType, timestampStr) {
+        const subject = (state.subjectTemplate || 'URGENT: OurSafety Alert — {incident}')
+          .replace(/\{incident\}/gi, incidentType);
+        const mapsLink = getMapsLink();
+        const body = [
+          'EMERGENCY ALERT — OurSafety',
+          '',
+          `Incident Type: ${incidentType}`,
+          `Date & Time: ${timestampStr}`,
+          `Live GPS Location: ${mapsLink}`
+        ].join('\n');
+        return { subject, body, mapsLink };
+      }
+
+      function updateIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderHeaderAndStats() {
+        const count = state.emails.length;
+        document.getElementById('headerRecipientCount').textContent = String(count);
+        document.getElementById('crashRecipientCount').textContent = String(count);
+        document.getElementById('settingsEmailCount').textContent = `${count} active`;
+        document.getElementById('logCountBadge').textContent = String(state.logs.length);
+
+        const latText = Number(state.lat).toFixed(4);
+        const lngText = Number(state.lng).toFixed(4);
+        document.getElementById('headerLocationText').textContent = `${state.gpsSource} · ${latText}, ${lngText}`;
+
+        const modeText = state.deliveryMode === 'emailjs'
+          ? 'EmailJS Live · Instant (0s)'
+          : 'Simulation · Instant (0s)';
+        document.getElementById('headerDispatchMode').textContent = modeText;
+
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+        if (soundIcon && soundLabel) {
+          soundIcon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+          soundLabel.textContent = state.soundEnabled ? 'Sound On' : 'Muted';
+        }
+      }
+
+      function renderPreview() {
+        const sample = buildEmailPayload('7-Tap Mirror SOS', formatTimestamp());
+        document.getElementById('previewTo').textContent = state.emails.length
+          ? state.emails.join(', ')
+          : '(No recipient emails added — add one in Settings)';
+        document.getElementById('previewSubject').textContent = sample.subject;
+        document.getElementById('previewBody').textContent = sample.body;
+      }
+
+      function renderEmailList() {
+        const ul = document.getElementById('emailListUl');
+        ul.innerHTML = '';
+        if (state.emails.length === 0) {
+          ul.innerHTML = '<li class="text-xs text-slate-400 bg-slate-900/60 border border-dashed border-slate-700 rounded-xl p-4 text-center">No alert emails saved yet. Add at least one address above.</li>';
+          return;
+        }
+        state.emails.forEach((email, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2.5';
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2.5 min-w-0';
+          left.innerHTML = `<span class="w-6 h-6 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`;
+          const addr = document.createElement('span');
+          addr.className = 'text-xs sm:text-sm text-slate-100 font-medium truncate';
+          addr.textContent = email;
+          left.appendChild(addr);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition shrink-0';
+          removeBtn.setAttribute('aria-label', `Remove ${email}`);
+          removeBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+          removeBtn.addEventListener('click', () => {
+            state.emails.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast(`Removed ${email}`, 'info');
+          });
+
+          li.appendChild(left);
+          li.appendChild(removeBtn);
+          ul.appendChild(li);
+        });
+      }
+
+      function renderAlertLog() {
+        const container = document.getElementById('alertLogContainer');
+        container.innerHTML = '';
+
+        const filtered = state.logs.filter((entry) => {
+          if (logFilter === 'accident') return entry.kind === 'accident';
+          if (logFilter === 'sos') return entry.kind === 'sos';
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-slate-900/50 border border-dashed border-slate-700/80 rounded-xl p-8 text-center">
+              <p class="text-sm font-medium text-slate-300">No alerts recorded yet</p>
+              <p class="text-xs text-slate-500 mt-1">Trigger the 7-Tap Mirror SOS or Simulate Car Accident on the Console tab to see logged alerts here.</p>
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach((entry) => {
+          const isSos = entry.kind === 'sos';
+          const badgeClass = isSos
+            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+            : 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+          const card = document.createElement('div');
+          card.className = 'bg-slate-900/75 border border-slate-800 rounded-xl p-4 space-y-2.5';
+
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-2';
+          header.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${entry.incidentType}</span>
+              <span class="text-xs font-mono text-slate-400">${entry.timestamp}</span>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${entry.deliveryLabel}</span>
+          `;
+
+          const meta = document.createElement('div');
+          meta.className = 'flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400';
+          const recipientSpan = document.createElement('span');
+          recipientSpan.textContent = `Sent to ${entry.recipients.length}: ${entry.recipients.join(', ')}`;
+          const mapLink = document.createElement('a');
+          mapLink.href = entry.mapsLink;
+          mapLink.target = '_blank';
+          mapLink.rel = 'noopener noreferrer';
+          mapLink.className = 'text-sky-400 hover:text-sky-300 underline font-mono';
+          mapLink.textContent = 'Google Maps Link';
+          meta.appendChild(recipientSpan);
+          meta.appendChild(mapLink);
+
+          const pre = document.createElement('pre');
+          pre.className = 'bg-slate-950/70 border border-slate-800/80 rounded-lg p-3 text-[11px] font-mono text-slate-300 whitespace-pre-wrap';
+          pre.textContent = `Subject: ${entry.subject}\n\n${entry.body}`;
+
+          card.appendChild(header);
+          card.appendChild(meta);
+          card.appendChild(pre);
+          container.appendChild(card);
+        });
+      }
+
+      function syncSettingsInputs() {
+        document.getElementById('subjectTemplateInput').value = state.subjectTemplate;
+        document.getElementById('latInput').value = state.lat;
+        document.getElementById('lngInput').value = state.lng;
+        document.getElementById('ejsServiceId').value = state.ejs.serviceId || '';
+        document.getElementById('ejsTemplateId').value = state.ejs.templateId || '';
+        document.getElementById('ejsPublicKey').value = state.ejs.publicKey || '';
+
+        const radios = document.querySelectorAll('input[name="deliveryMode"]');
+        radios.forEach((r) => {
+          r.checked = r.value === state.deliveryMode;
+        });
+        document.getElementById('emailJsConfigBox').classList.toggle('hidden', state.deliveryMode !== 'emailjs');
+      }
+
+      function renderAll() {
+        renderHeaderAndStats();
+        renderPreview();
+        renderEmailList();
+        renderAlertLog();
+        syncSettingsInputs();
+        updateIcons();
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-slate-700', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('text-slate-400', !isActive);
+        });
+      }
+
+      function resetMirrorTaps(message = 'Tap Mirror Surface to Trigger SOS') {
+        if (tapTimerInterval) {
+          clearInterval(tapTimerInterval);
+          tapTimerInterval = null;
+        }
+        tapCount = 0;
+        tapWindowStart = null;
+        document.getElementById('tapCountDisplay').textContent = '0';
+        document.getElementById('mirrorTimerPill').textContent = '5.0s';
+        document.getElementById('mirrorProgressBar').style.width = '0%';
+        document.getElementById('mirrorStatusPrompt').textContent = message;
+        document.getElementById('mirrorSubPrompt').textContent = 'Window resets automatically if 5s expires';
+        document.querySelectorAll('#tapDotsContainer .tap-dot').forEach((dot) => {
+          dot.className = 'tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150';
+        });
+      }
+
+      function spawnMirrorRipple(e) {
+        const pad = document.getElementById('mirrorTapPad');
+        const layer = document.getElementById('mirrorRippleLayer');
+        const rect = pad.getBoundingClientRect();
+        const x = (e.clientX ? e.clientX - rect.left : rect.width / 2) - 24;
+        const y = (e.clientY ? e.clientY - rect.top : rect.height / 2) - 24;
+        const ring = document.createElement('span');
+        ring.className = 'tap-ripple absolute w-12 h-12 rounded-full border-2 border-rose-400/80 bg-rose-400/15';
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        layer.appendChild(ring);
+        setTimeout(() => ring.remove(), 580);
+      }
+
+      function handleMirrorTap(e) {
+        const now = Date.now();
+        if (isDispatching || now - lastDispatchAt < 3000) {
+          return;
+        }
+        if (!tapWindowStart || now - tapWindowStart > TAP_WINDOW_MS) {
+          tapCount = 0;
+          tapWindowStart = now;
+        }
+        tapCount += 1;
+        spawnMirrorRipple(e);
+        playTone(420 + tapCount * 55, 0.06, 'sine');
+
+        document.getElementById('tapCountDisplay').textContent = String(tapCount);
+        document.getElementById('mirrorStatusPrompt').textContent =
+          tapCount < MAX_TAPS ? `Keep tapping! ${MAX_TAPS - tapCount} more to send SOS` : 'SOS Triggered!';
+        document.getElementById('mirrorSubPrompt').textContent = '5-second continuous window active';
+
+        const dots = document.querySelectorAll('#tapDotsContainer .tap-dot');
+        dots.forEach((dot, idx) => {
+          if (idx < tapCount) {
+            dot.className = 'tap-dot w-3.5 h-3.5 rounded-full bg-rose-500 border border-rose-300 shadow-[0_0_10px_rgba(244,63,94,0.8)] transition-all duration-150';
+          } else {
+            dot.className = 'tap-dot w-3 h-3 rounded-full bg-slate-600/70 border border-slate-500/50 transition-all duration-150';
+          }
+        });
+
+        if (!tapTimerInterval) {
+          tapTimerInterval = setInterval(() => {
+            const elapsed = Date.now() - tapWindowStart;
+            const remaining = Math.max(0, TAP_WINDOW_MS - elapsed);
+            const pct = Math.min(100, (elapsed / TAP_WINDOW_MS) * 100);
+            document.getElementById('mirrorTimerPill').textContent = `${(remaining / 1000).toFixed(1)}s`;
+            document.getElementById('mirrorProgressBar').style.width = `${pct}%`;
+
+            if (remaining <= 0) {
+              resetMirrorTaps('Window expired — tap 7 times within 5s');
+              showToast('7-tap timer reset (5 seconds passed)', 'warning');
+            }
+          }, 50);
+        }
+
+        if (tapCount >= MAX_TAPS) {
+          if (tapTimerInterval) {
+            clearInterval(tapTimerInterval);
+            tapTimerInterval = null;
+          }
+          tapCount = 0;
+          tapWindowStart = null;
+          setTimeout(() => resetMirrorTaps('SOS Dispatched — ready for next trigger'), 600);
+          dispatchEmergencyAlert('7-Tap Mirror SOS', 'sos');
+        }
+      }
+
+      async function sendViaEmailJS(payload, recipients) {
+        const { serviceId, templateId, publicKey } = state.ejs;
+        if (!serviceId || !templateId || !publicKey) {
+          return { ok: false, reason: 'Missing EmailJS keys — logged in Simulation Mode instead.' };
+        }
+        const uniqueRecipients = [...new Set(recipients.map((e) => e.trim()).filter(Boolean))];
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: serviceId,
+              template_id: templateId,
+              user_id: publicKey,
+              template_params: {
+                to_email: uniqueRecipients.join(', '),
+                subject: payload.subject,
+                incident_type: payload.incidentType,
+                timestamp: payload.timestamp,
+                maps_link: payload.mapsLink,
+                message: payload.body
+              }
+            })
+          });
+          const results = uniqueRecipients.map((email) => ({
+            email,
+            ok: res.ok,
+            status: res.status
+          }));
+          return {
+            ok: res.ok,
+            sentCount: res.ok ? 1 : 0,
+            total: 1,
+            recipientCount: uniqueRecipients.length,
+            results
+          };
+        } catch (err) {
+          return {
+            ok: false,
+            sentCount: 0,
+            total: 1,
+            recipientCount: uniqueRecipients.length,
+            results: uniqueRecipients.map((email) => ({ email, ok: false, status: 'Network/CORS' }))
+          };
+        }
+      }
+
+      async function dispatchEmergencyAlert(incidentType, kind) {
+        const now = Date.now();
+        if (isDispatching || now - lastDispatchAt < 3000) {
+          return;
+        }
+        if (state.emails.length === 0) {
+          showToast('Add at least one recipient email in Settings first.', 'error');
+          switchTab('settings');
+          return;
+        }
+        isDispatching = true;
+        lastDispatchAt = now;
+        const crashBtn = document.getElementById('simulateCrashBtn');
+        if (crashBtn) crashBtn.disabled = true;
+
+        try {
+        playAlarmSound();
+        const timestamp = formatTimestamp(new Date());
+        const { subject, body, mapsLink } = buildEmailPayload(incidentType, timestamp);
+        const recipients = [...state.emails];
+        lastDispatchedBody = `${subject}\n\n${body}`;
+
+        const badge = document.getElementById('systemStatusBadge');
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 alert-pulse';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Alert Dispatched';
+        setTimeout(() => {
+          badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Armed · Instant';
+        }, 4500);
+
+        let deliveryLabel = 'Simulated Instant Send';
+        let modalStatusText = `Dispatched to ${recipients.length}/${recipients.length} (Simulated)`;
+        let perRecipientStatus = recipients.map((e) => ({ email: e, statusText: 'Simulated Sent' }));
+
+        if (state.deliveryMode === 'emailjs') {
+          const res = await sendViaEmailJS(
+            { subject, body, mapsLink, incidentType, timestamp },
+            recipients
+          );
+          if (res.results) {
+            deliveryLabel = res.ok ? `EmailJS (1 email → ${res.recipientCount})` : 'EmailJS (Failed)';
+            modalStatusText = res.ok
+              ? `1 email sent to all ${res.recipientCount} recipients`
+              : 'EmailJS failed — check To Email ({{to_email}}) or use Mail App';
+            perRecipientStatus = res.results.map((r) => ({
+              email: r.email,
+              statusText: r.ok ? 'Sent Live' : `Failed (${r.status})`
+            }));
+          } else {
+            deliveryLabel = 'Simulated (No EmailJS Keys)';
+            modalStatusText = res.reason;
+          }
+        }
+
+        const logEntry = {
+          id: `evt_${Date.now()}`,
+          kind,
+          incidentType,
+          timestamp,
+          mapsLink,
+          subject,
+          body,
+          recipients,
+          deliveryLabel
+        };
+        state.logs.unshift(logEntry);
+        if (state.logs.length > 50) state.logs.pop();
+        saveState();
+        renderHeaderAndStats();
+        renderAlertLog();
+
+        // Populate Dispatch Modal
+        document.getElementById('modalIncidentTitle').textContent = incidentType;
+        document.getElementById('modalTime').textContent = timestamp;
+        const modalMap = document.getElementById('modalMapsLink');
+        modalMap.href = mapsLink;
+        modalMap.textContent = `${Number(state.lat).toFixed(4)}, ${Number(state.lng).toFixed(4)} (Open Maps)`;
+        document.getElementById('modalStatusText').textContent = modalStatusText;
+
+        const rList = document.getElementById('modalRecipientList');
+        rList.innerHTML = '';
+        perRecipientStatus.forEach((item) => {
+          const li = document.createElement('li');
+          const isFail = item.statusText.startsWith('Failed');
+          li.className = 'flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-1.5 text-xs';
+          const em = document.createElement('span');
+          em.className = 'text-slate-200 truncate';
+          em.textContent = item.email;
+          const st = document.createElement('span');
+          st.className = isFail ? 'text-rose-400 font-semibold shrink-0' : 'text-emerald-400 font-semibold shrink-0';
+          st.textContent = item.statusText;
+          li.appendChild(em);
+          li.appendChild(st);
+          rList.appendChild(li);
+        });
+
+        const mailtoHref = `mailto:${encodeURIComponent(recipients.join(','))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        document.getElementById('modalMailtoBtn').href = mailtoHref;
+
+        const modal = document.getElementById('dispatchModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        updateIcons();
+        } finally {
+          isDispatching = false;
+          if (crashBtn) crashBtn.disabled = false;
+        }
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('dispatchModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateTelemetryUI(gValue, speedDrop, label, isAlert) {
+        const pct = Math.min(100, (gValue / 12) * 100);
+        document.getElementById('gForceBar').style.width = `${Math.max(3, pct)}%`;
+        document.getElementById('gForceBadge').textContent = `${gValue.toFixed(1)} G`;
+        document.getElementById('simPeakForce').textContent = `${gValue.toFixed(1)} G`;
+        document.getElementById('simSpeedDrop').textContent = `${speedDrop} km/h`;
+        const sensorEl = document.getElementById('simSensorState');
+        sensorEl.textContent = label;
+        sensorEl.className = isAlert
+          ? 'text-sm font-bold text-rose-400 mt-0.5'
+          : gValue >= 2
+          ? 'text-sm font-bold text-amber-400 mt-0.5'
+          : 'text-sm font-bold text-emerald-400 mt-0.5';
+
+        const badge = document.getElementById('gForceBadge');
+        badge.className = isAlert
+          ? 'px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0'
+          : gValue >= 2
+          ? 'px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0'
+          : 'px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
+      }
+
+      function detectRealGps() {
+        const msgEl = document.getElementById('gpsStatusMsg');
+        if (!navigator.geolocation) {
+          msgEl.textContent = 'Geolocation is not supported in this browser.';
+          showToast('Browser GPS unavailable; using manual coordinates.', 'warning');
+          return;
+        }
+        msgEl.textContent = 'Requesting live GPS coordinates...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            state.lat = Number(pos.coords.latitude.toFixed(5));
+            state.lng = Number(pos.coords.longitude.toFixed(5));
+            state.gpsSource = 'Live GPS';
+            saveState();
+            renderHeaderAndStats();
+            renderPreview();
+            syncSettingsInputs();
+            msgEl.textContent = `Live GPS locked (±${Math.round(pos.coords.accuracy || 0)}m accuracy).`;
+            showToast('Live GPS location updated.', 'success');
+          },
+          () => {
+            msgEl.textContent = 'GPS permission denied or unavailable. Continuing with simulated coordinates.';
+            showToast('Could not access GPS; keeping simulated coordinates.', 'warning');
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+
+      function copyFallback(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Alert message copied to clipboard.', 'success');
+        } catch (err) {
+          showToast('Copy failed. Please copy manually.', 'error');
+        }
+        ta.remove();
+      }
+
+      // Event Bindings
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('quickManageEmailsBtn').addEventListener('click', () => switchTab('settings'));
+      document.getElementById('quickModeBtn').addEventListener('click', () => switchTab('settings'));
+      document.getElementById('quickGpsBtn').addEventListener('click', detectRealGps);
+      document.getElementById('fetchRealGpsBtn').addEventListener('click', detectRealGps);
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        renderHeaderAndStats();
+        updateIcons();
+      });
+
+      document.getElementById('mirrorTapPad').addEventListener('click', handleMirrorTap);
+      document.getElementById('resetMirrorBtn').addEventListener('click', () => {
+        resetMirrorTaps('Tap Mirror Surface to Trigger SOS');
+        showToast('Mirror tap counter reset.', 'info');
+      });
+
+      document.getElementById('simulateCrashBtn').addEventListener('click', () => {
+        const card = document.getElementById('accidentCard');
+        card.classList.remove('impact-shake');
+        void card.offsetWidth;
+        card.classList.add('impact-shake');
+        updateTelemetryUI(9.4, 62, 'IMPACT', true);
+        document.getElementById('lastSimFeedback').textContent = 'Crash alert fired!';
+        dispatchEmergencyAlert('Car Accident', 'accident');
+        setTimeout(() => {
+          updateTelemetryUI(0.1, 0, 'Normal', false);
+          document.getElementById('lastSimFeedback').textContent = 'Ready';
+        }, 4000);
+      });
+
+      document.getElementById('simulateBumpBtn').addEventListener('click', () => {
+        playTone(220, 0.08, 'triangle');
+        updateTelemetryUI(2.4, 8, 'Filtered', false);
+        document.getElementById('lastSimFeedback').textContent = 'Ignored (< 6.0 G)';
+        showToast('Minor bump (2.4 G) filtered — no alert sent.', 'info');
+        setTimeout(() => {
+          updateTelemetryUI(0.1, 0, 'Normal', false);
+          document.getElementById('lastSimFeedback').textContent = 'Ready';
+        }, 2500);
+      });
+
+      document.getElementById('addEmailForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newEmailInput');
+        const errEl = document.getElementById('emailFormError');
+        const val = input.value.trim().toLowerCase();
+        const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+
+        if (!valid) {
+          errEl.textContent = 'Please enter a valid email address.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (state.emails.some((em) => em.toLowerCase() === val)) {
+          errEl.textContent = 'This email address is already in your list.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        state.emails.push(val);
+        input.value = '';
+        saveState();
+        renderAll();
+        showToast(`Added ${val}`, 'success');
+      });
+
+      document.getElementById('subjectTemplateInput').addEventListener('input', (e) => {
+        state.subjectTemplate = e.target.value;
+        saveState();
+        renderPreview();
+      });
+
+      document.getElementById('latInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          state.lat = val;
+          state.gpsSource = 'Manual';
+          saveState();
+          renderHeaderAndStats();
+          renderPreview();
+        }
+      });
+
+      document.getElementById('lngInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          state.lng = val;
+          state.gpsSource = 'Manual';
+          saveState();
+          renderHeaderAndStats();
+          renderPreview();
+        }
+      });
+
+      document.querySelectorAll('input[name="deliveryMode"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          state.deliveryMode = e.target.value;
+          saveState();
+          syncSettingsInputs();
+          renderHeaderAndStats();
+          showToast(
+            state.deliveryMode === 'emailjs'
+              ? 'EmailJS live mode selected — enter your keys below.'
+              : 'Switched to Instant Simulation mode.',
+            'info'
+          );
+        });
+      });
+
+      ['ejsServiceId', 'ejsTemplateId', 'ejsPublicKey'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.ejs.serviceId = document.getElementById('ejsServiceId').value.trim();
+          state.ejs.templateId = document.getElementById('ejsTemplateId').value.trim();
+          state.ejs.publicKey = document.getElementById('ejsPublicKey').value.trim();
+          saveState();
+        });
+      });
+
+      document.querySelectorAll('.log-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          logFilter = btn.dataset.filter;
+          document.querySelectorAll('.log-filter-btn').forEach((b) => {
+            const active = b.dataset.filter === logFilter;
+            b.className = active
+              ? 'log-filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-700 text-white'
+              : 'log-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-white';
+          });
+          renderAlertLog();
+        });
+      });
+
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        const btn = document.getElementById('clearLogBtn');
+        if (!pendingClearConfirm) {
+          pendingClearConfirm = true;
+          btn.textContent = 'Confirm Clear';
+          setTimeout(() => {
+            pendingClearConfirm = false;
+            btn.textContent = 'Clear Log';
+          }, 3000);
+          return;
+        }
+        pendingClearConfirm = false;
+        btn.textContent = 'Clear Log';
+        state.logs = [];
+        saveState();
+        renderHeaderAndStats();
+        renderAlertLog();
+        showToast('Alert log cleared.', 'info');
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('modalDismissBtn').addEventListener('click', closeModal);
+      document.getElementById('dispatchModal').addEventListener('click', (e) => {
+        if (e.target.id === 'dispatchModal') closeModal();
+      });
+
+      document.getElementById('modalCopyBtn').addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastDispatchedBody).then(
+            () => showToast('Alert message copied to clipboard.', 'success'),
+            () => copyFallback(lastDispatchedBody)
+          );
+        } else {
+          copyFallback(lastDispatchedBody);
+        }
+      });
+
+      // Init
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
